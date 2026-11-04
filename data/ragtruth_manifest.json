@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/ParticleMedia/RAGTruth",
+  "revision": "c103204b9ce28d6bbad859304bf30de72b8ed8fe",
+  "sha256": {
+    "response.jsonl": "bcc251fdd46341e8e9975879516a726b16dad5cb46bd5781dbcfc1ac0e01a640",
+    "source_info.jsonl": "859f513630e520edc73a59a01bc75d4c2b6f0481cf39ad8c0761ff8bdc00a78f"
+  }
+}

@@ -1,0 +1,1 @@
+Solve the math question carefully. Show a concise worked solution and check the arithmetic once, then finish. Do not repeat calculations or restart your solution. End with exactly one line in this form: Final answer: <number>. Put only the final numeric value after the colon, without units, punctuation or extra words. Do not write anything after that line.

@@ -1,0 +1,16 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "a_score": {"type":"integer","minimum":1,"maximum":5},
+    "b_score": {"type":"integer","minimum":1,"maximum":5},
+    "a_correct": {"enum":["yes","no","uncertain"]},
+    "b_correct": {"enum":["yes","no","uncertain"]},
+    "a_format": {"type":"boolean"},
+    "b_format": {"type":"boolean"},
+    "a_reason": {"type":"string","minLength":1,"maxLength":240},
+    "b_reason": {"type":"string","minLength":1,"maxLength":240},
+    "verdict": {"enum":["A_BETTER","B_BETTER","TIE","BOTH_FAIL"]}
+  },
+  "required": ["a_score","b_score","a_correct","b_correct","a_format","b_format","a_reason","b_reason","verdict"]
+}

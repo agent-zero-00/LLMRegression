@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Issues · LLMRegression</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+<script defer src="/observability.js"></script>
+  <script src="/assurance.js" defer></script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23087e7a%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2216%22%20font-weight%3D%22700%22%20fill%3D%22white%22%3ELR%3C%2Ftext%3E%3C%2Fsvg%3E">
+</head>
+<body data-page="diagnostics"><a class="skip-link" href="#main-content">Skip to page content</a><div class="page-shell">    <header class="site-header">
+      <div class="brand"><span class="brand-mark">L<span>R</span></span><span>LLMRegression</span></div>
+      <div class="header-meta"><span class="live-dot"></span><span id="storage-status" role="status">Checking storage…</span><button id="refresh-data" type="button" class="refresh-button">Refresh</button></div>
+    </header>
+<nav class="workflow-nav" aria-label="Dashboard sections"><a href="/compare">Compare</a><a href="/history">History</a><a href="/diagnostics" aria-current="page">Issues</a><a href="/evaluations">Evaluation</a><a href="/qa">App checks</a></nav>
+
+    <div id="global-feedback" class="global-feedback" role="status" hidden></div>
+<main id="main-content"><section class="hero"><h1>Issues</h1><p>See why answers failed a rule and whether a technical problem stopped a test. These are different outcomes.</p></section><p id="server-version-warning" class="warning-state" hidden>Restart the dashboard server to load the current local execution API.</p>      <details class="surface" id="legacy-archive"><summary>Archived cloud comparisons · read only</summary><p>Retained historical cloud evidence. Excluded from local model scores, charts and execution.</p><div class="table-scroll" id="legacy-archive-results"></div></details>
+      <section class="surface outcome-section" id="outcomes" aria-labelledby="outcome-heading">
+        <div class="section-head"><div><h2 id="outcome-heading">Evaluation failures and technical errors</h2><p>All saved generator comparisons and the latest 100 recorded generator execution attempts. These lists are independent of the overview date/model filters. Technical errors are excluded from accuracy and evaluation pass-rate calculations. <a href="/evaluations/llm-judge">Judge progress, rejected outputs and errors have their own execution ledger.</a></p></div></div>
+        <details class="outcome-explainer"><summary>What is an evaluation failure versus a technical error?</summary>      <section class="outcome-legend" aria-label="Failure and error definitions">
+        <div class="outcome-definition evaluation-failure"><strong>Evaluation failure</strong><p>A completed evaluation breached a configured rule: wrong answer, output format, regression or minimum score. See the exact rule below.</p></div>
+        <div class="outcome-definition technical-error"><strong>Runtime or dependency error</strong><p>Ollama unavailable, model missing, connection timeout or incomplete model response. Evaluation may be unavailable; this is separate from a completed quality failure.</p></div>
+        <div class="outcome-definition internal-error"><strong>Internal technical error</strong><p>Project data, storage, files or execution problems. Missing cause evidence is labeled unclassified.</p></div>
+      </section>
+
+</details>
+        <div class="outcome-history-grid">
+          <article><h3>Evaluation failures · completed scoring</h3><div id="evaluation-failure-counts" class="outcome-counts"></div><label>Model slot<select id="quality-failure-provider"><option value="">Both models</option><option value="ollama_a">Model A</option><option value="ollama_b">Model B</option></select></label><div id="evaluation-failure-history" class="outcome-list"></div></article>
+          <article><h3>Technical errors · execution affected</h3><div id="technical-error-counts" class="outcome-counts"></div><div class="error-filters"><label>Model slot<select id="technical-error-provider"><option value="">Both models</option><option value="ollama_a">Model A</option><option value="ollama_b">Model B</option></select></label><label>Origin<select id="technical-error-origin"><option value="">All origins</option><option value="external">External provider / network</option><option value="internal">Internal project / execution</option><option value="unclassified">Unclassified</option></select></label></div><div id="technical-error-history" class="outcome-list"></div></article>
+        </div>
+        <details><summary>All recorded execution attempts</summary><div id="attempt-history" aria-live="polite"></div></details>
+      </section>
+
+</main>
+  </div>
+</body>
+</html>

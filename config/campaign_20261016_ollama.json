@@ -1,0 +1,40 @@
+{
+  "id": "9a8109ac13478893d82aa9012f33e2bedc37737ea085a3e6faf49d81b7edc968",
+  "spec": {
+    "accuracy_half_width": 0.05,
+    "confidence_level": 0.95,
+    "counts": {
+      "calibration": 200,
+      "development": 200,
+      "holdout": 385
+    },
+    "excluded_indices": [
+      32,
+      45,
+      67,
+      218,
+      261,
+      337,
+      582,
+      591,
+      625,
+      626,
+      801,
+      926,
+      1000,
+      1154,
+      1212,
+      1296
+    ],
+    "limitations": [
+      "Public benchmark training contamination is unknown",
+      "Accuracy precision is not paired-test power or a production SLA",
+      "Repeated answers to one question are clustered observations",
+      "Partition discipline depends on freezing prompts before holdout inspection"
+    ],
+    "minimum_unique_questions": 385,
+    "sampling_unit": "unique_question",
+    "seed": "ollama-holdout-20261016",
+    "source_sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14"
+  }
+}

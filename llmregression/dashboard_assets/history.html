@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Comparison history · LLMRegression</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+<script defer src="/observability.js"></script>
+  <script src="/assurance.js" defer></script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23087e7a%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2216%22%20font-weight%3D%22700%22%20fill%3D%22white%22%3ELR%3C%2Ftext%3E%3C%2Fsvg%3E">
+</head>
+<body data-page="history"><a class="skip-link" href="#main-content">Skip to page content</a><div class="page-shell">    <header class="site-header">
+      <div class="brand"><span class="brand-mark">L<span>R</span></span><span>LLMRegression</span></div>
+      <div class="header-meta"><span class="live-dot"></span><span id="storage-status" role="status">Checking storage…</span><button id="refresh-data" type="button" class="refresh-button">Refresh</button></div>
+    </header>
+<nav class="workflow-nav" aria-label="Dashboard sections"><a href="/compare">Compare</a><a href="/history" aria-current="page">History</a><a href="/diagnostics">Issues</a><a href="/evaluations">Evaluation</a><a href="/qa">App checks</a></nav>
+
+    <div id="global-feedback" class="global-feedback" role="status" hidden></div>
+<main id="main-content"><section class="hero"><h1>Comparison history</h1><p>Review earlier tests, compare changes and export the results. Filters on this page do not change saved answers.</p></section><p id="server-version-warning" class="warning-state" hidden>Restart the dashboard server to load the current local execution API.</p>      <section class="overview-filters" id="analytics" aria-labelledby="overview-heading">
+        <div class="section-head"><div><h2 id="overview-heading">History & trends</h2><p>Filters apply to everything in History & trends. They do not change the Compare or Issues pages.</p></div>
+          <div class="global-actions"><button id="download-pdf" type="button" title="Opens the browser print dialog; select Save as PDF">Print / Save PDF</button><button id="export-csv" type="button">Export filtered history CSV</button><button id="copy-share" type="button">Copy view link</button></div></div>
+        <div class="filter-grid">
+          <label>From date<input id="range-start" type="date"></label>
+          <label>To date<input id="range-end" type="date"></label>
+          <label>Model A model<select id="filter-ollama_a-model"><option value="">All Model A models</option></select></label>
+          <label>Model B model<select id="filter-ollama_b-model"><option value="">All Model B models</option></select></label>
+          <label>Evidence scope<select id="filter-scope"><option value="matched">Common test settings</option><option value="all">All verified history</option></select></label>
+          <label>Evaluation result<select id="filter-gate"><option value="">All completed evaluations</option><option value="pass">Evaluation pass</option><option value="fail">Evaluation fail</option></select></label>
+          <button class="text-button" id="reset-filters" type="button">Reset filters</button>
+        </div>
+        <p class="data-caption" id="data-caption" aria-live="polite">Loading verified run history…</p>
+        <label id="share-link-container" class="share-link-container" hidden>Current local view link<input id="share-link" type="text" readonly></label>
+      </section>
+
+      <section class="kpi-grid" id="kpi-grid" aria-label="Key performance indicators"><p class="loading-state">Loading measured KPIs…</p></section>
+
+      <section class="analysis-grid" aria-label="Evaluation charts">
+        <article class="surface chart-surface"><div class="chart-head"><div><h2>Candidate rule pass rate</h2><p>Each point is one verified run. Select a point to inspect it.</p></div><span class="chart-unit">PASS RATE</span></div><div id="trend-chart" class="chart-body loading-state">Loading run trend…</div></article>
+        <article class="surface chart-surface"><div class="chart-head"><div><h2>Model rule pass rates</h2><p>Identical baseline and candidate measures for both models.</p></div><span class="chart-unit">PASSED / CASES</span></div><div id="provider-chart" class="chart-body loading-state">Loading provider comparison…</div></article>
+      </section>
+
+      <section class="surface history-section" id="comparison-history" aria-labelledby="history-heading">
+        <div class="section-head"><div><h2 id="history-heading">Current versus previous · both models</h2><p>Each model slot's latest filtered run and earlier run on the same source questions and model.</p></div></div>
+        <div id="provider-history-grid" class="provider-history-grid"></div>
+        <details class="history-investigator"><summary>Investigate a specific historical run and its answers</summary>
+        <div class="history-pickers"><label>Current comparison<select id="history-current"></select></label><label>Previous comparison (all earlier runs)<select id="history-previous"></select></label></div>
+        <div id="history-results" class="history-results loading-state" aria-live="polite">Loading comparison history…</div>
+        <div class="annotation-box"><label for="run-note">Local annotation for current run</label><textarea id="run-note" rows="2" maxlength="500" placeholder="Record what changed or what to investigate. Saved in this browser only."></textarea><div><button id="save-note" type="button">Save note</button><span id="note-status" role="status"></span></div></div>
+        </details>
+      </section>
+
+      <section class="surface table-section" aria-labelledby="table-heading">
+        <div class="section-head"><div><h2 id="table-heading">Run ledger</h2><p>One row per complete, provenance-checked live comparison.</p></div><label>Sort<select id="sort-runs"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="accuracy">Candidate accuracy</option><option value="regressions">Most new failures</option></select></label></div>
+        <div class="table-scroll"><table><thead><tr><th scope="col">Captured</th><th scope="col">Slot / model</th><th scope="col">Cases</th><th scope="col">Baseline</th><th scope="col">Candidate</th><th scope="col">Change</th><th scope="col">New failures</th><th scope="col">Evaluation gate</th><th scope="col">Tokens</th><th scope="col">Actions</th></tr></thead><tbody id="runs-table"><tr><td colspan="10" class="loading-state">Loading verified runs…</td></tr></tbody></table></div>
+      </section>
+</main>
+  </div>
+</body>
+</html>

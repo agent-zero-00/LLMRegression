@@ -1,0 +1,2 @@
+# Pinned installer bootstrap; use only wheels when installing this file.
+pip==26.3

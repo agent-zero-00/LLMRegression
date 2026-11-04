@@ -1,0 +1,4 @@
+-r requirements-validation.txt
+psycopg[binary]==3.3.6
+typing-extensions==4.16.0
+tzdata==2026.5; sys_platform == 'win32'

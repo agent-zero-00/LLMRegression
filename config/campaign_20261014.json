@@ -1,0 +1,35 @@
+{
+  "id": "4d6767ef226094efbea9b03e0e193abafc2ca5dc487684daebf2b801c00bb47d",
+  "spec": {
+    "accuracy_half_width": 0.05,
+    "confidence_level": 0.95,
+    "counts": {
+      "calibration": 200,
+      "development": 200,
+      "holdout": 385
+    },
+    "excluded_indices": [
+      32,
+      45,
+      67,
+      337,
+      582,
+      591,
+      625,
+      926,
+      1000,
+      1154,
+      1296
+    ],
+    "limitations": [
+      "Public benchmark training contamination is unknown",
+      "Accuracy precision is not paired-test power or a production SLA",
+      "Repeated answers to one question are clustered observations",
+      "Partition discipline depends on freezing prompts before holdout inspection"
+    ],
+    "minimum_unique_questions": 385,
+    "sampling_unit": "unique_question",
+    "seed": "remediation-holdout-2026",
+    "source_sha256": "3730d312f6e3440559ace48831e51066acaca737f6eabec99bccb9e4b3c39d14"
+  }
+}

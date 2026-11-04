@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check the application · LLMRegression</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+<script defer src="/observability.js"></script>
+  <script src="/assurance.js" defer></script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23087e7a%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2216%22%20font-weight%3D%22700%22%20fill%3D%22white%22%3ELR%3C%2Ftext%3E%3C%2Fsvg%3E">
+</head>
+<body data-page="qa" data-concern=""><a class="skip-link" href="#main-content">Skip to page content</a><div class="page-shell">    <header class="site-header">
+      <div class="brand"><span class="brand-mark">L<span>R</span></span><span>LLMRegression</span></div>
+      <div class="header-meta"><span class="live-dot"></span><span id="storage-status" role="status">Checking storage…</span><button id="refresh-data" type="button" class="refresh-button">Refresh</button></div>
+    </header>
+<nav class="workflow-nav" aria-label="Dashboard sections"><a href="/compare">Compare</a><a href="/history">History</a><a href="/diagnostics">Issues</a><a href="/evaluations">Evaluation</a><a href="/qa" aria-current="page">App checks</a></nav>
+
+    <div id="global-feedback" class="global-feedback" role="status" hidden></div>
+<main id="main-content"><section class="hero"><h1>Check the application</h1><p>Run software checks for the app itself. These checks do not generate model answers.</p></section><p id="server-version-warning" class="warning-state" hidden>Restart the dashboard server to load the current local execution API.</p><section class="surface"><div class="section-head"><div><h2>Run platform checks</h2><p>Checks use the source code and genuine saved evidence. They make no model calls and do not modify your project database.</p></div><button id="qa-run" type="button" disabled class="primary-action">Run software checks</button></div><p id="qa-job" role="status">Loading QA execution state…</p></section><section class="surface"><h2>Latest check results</h2><p>Software results are independent of model quality gates; skipped checks are never counted as passes.</p><div id="qa-summary" aria-live="polite">Loading measured evidence…</div></section><section class="testing-card-grid"><a class="surface testing-card" href="/qa/functional"><h2>Functional checks</h2><p>Source selection, parsing, schemas, arithmetic, routing and QA evidence.</p></a><a class="surface testing-card" href="/qa/persistence"><h2>Database checks</h2><p>Real PostgreSQL transactions, immutable evidence and relational reconciliation.</p></a><a class="surface testing-card" href="/qa/reliability"><h2>Recovery checks</h2><p>Request budgets, cancellation, crash recovery and actual runtime lifecycle.</p></a><a class="surface testing-card" href="/qa/security"><h2>Security checks</h2><p>Injection-as-data, references, origins, secrets, digests and immutability.</p></a></section><section class="surface"><h2>Separate database and runtime checks</h2><p>Verified reports from explicit CLI runs against separately named disposable databases. Browser controls cannot enable mutation suites.</p><div id="qa-integration" aria-live="polite">Loading measured evidence…</div></section></main>
+  </div>
+</body>
+</html>

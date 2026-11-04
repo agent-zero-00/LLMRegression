@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "calibration_status": "unvalidated",
+  "models": [
+    {
+      "tag": "llama3.2:3b",
+      "role": "generator",
+      "family": "meta-llama-3",
+      "digest": "a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72",
+      "source": "https://ollama.com/library/llama3.2:3b"
+    },
+    {
+      "tag": "qwen2.5:3b",
+      "role": "generator",
+      "family": "alibaba-qwen-2.5",
+      "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+      "source": "https://ollama.com/library/qwen2.5:3b"
+    },
+    {
+      "tag": "llmreg-phi4-mini:3.8b",
+      "role": "judge",
+      "family": "microsoft-phi-4",
+      "digest": "d79b4f069eebfc22143c54956f359925198ffc84e4fc1465e9c6c2675327d4c7",
+      "source": "https://huggingface.co/microsoft/Phi-4-mini-instruct"
+    }
+  ]
+}

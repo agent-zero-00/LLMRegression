@@ -1,0 +1,9 @@
+# Optional research environment; never enables the live numeric release gate.
+# Security-reviewed versions; no model weights are downloaded by installing this file.
+onnxruntime==1.31.0
+transformers==5.22.1
+sentencepiece==0.2.1
+huggingface_hub==1.31.0
+tokenizers==0.23.1
+certifi==2026.10.23
+filelock==4.2.7

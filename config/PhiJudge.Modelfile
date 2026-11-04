@@ -1,0 +1,3 @@
+FROM phi4-mini:3.8b
+TEMPLATE """{{- if .System }}<|system|>{{ .System }}<|end|>{{- end }}
+{{- range .Messages }}{{- if ne .Role "system" }}<|{{ .Role }}|>{{ .Content }}<|end|>{{- end }}{{- end }}<|assistant|>"""

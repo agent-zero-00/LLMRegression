@@ -1,0 +1,7 @@
+{
+  "dashboard_port": 8766,
+  "http_max_connections": 32,
+  "http_timeout_seconds": 15,
+  "database_statement_timeout_ms": 30000,
+  "database_lock_timeout_ms": 5000
+}

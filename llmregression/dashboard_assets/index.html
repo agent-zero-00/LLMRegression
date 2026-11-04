@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Compare models · LLMRegression</title>
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="/dashboard.js" defer></script>
+<script defer src="/observability.js"></script>
+  <script src="/assurance.js" defer></script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20width%3D%2232%22%20height%3D%2232%22%20rx%3D%227%22%20fill%3D%22%23087e7a%22%2F%3E%3Ctext%20x%3D%2216%22%20y%3D%2221%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2216%22%20font-weight%3D%22700%22%20fill%3D%22white%22%3ELR%3C%2Ftext%3E%3C%2Fsvg%3E">
+</head>
+<body data-page="compare"><a class="skip-link" href="#main-content">Skip to page content</a><div class="page-shell">    <header class="site-header">
+      <div class="brand"><span class="brand-mark">L<span>R</span></span><span>LLMRegression</span></div>
+      <div class="header-meta"><span class="live-dot"></span><span id="storage-status" role="status">Checking storage…</span><button id="refresh-data" type="button" class="refresh-button">Refresh</button></div>
+    </header>
+<nav class="workflow-nav" aria-label="Dashboard sections"><a href="/compare" aria-current="page">Compare</a><a href="/history">History</a><a href="/diagnostics">Issues</a><a href="/evaluations">Evaluation</a><a href="/qa">App checks</a></nav>
+
+    <div id="global-feedback" class="global-feedback" role="status" hidden></div>
+<main id="main-content"><section class="hero"><h1>Compare models</h1><p>Browse saved answers below, or run a new test with Llama and Qwen. Both models use the same questions and scoring rules.</p></section>      <section class="case-section testcases-section" id="case-section" aria-labelledby="testcases-heading">
+        <div class="section-head"><div><h2 id="testcases-heading">Testcases</h2><p>Choose a Normal or Easy saved set, then select a question to compare the expected answer with both models.</p></div></div>
+        <div class="testcase-controls"><label for="case-set-select">Question set<select id="case-set-select" aria-describedby="case-set-summary" disabled><option value="">Loading saved question sets…</option></select></label></div>
+        <p id="case-set-summary" class="data-caption" role="status">Loading saved testcases…</p>
+        <div class="case-rail" id="case-rail" aria-label="Testcase selection"></div>
+        <div class="testcase-preview" id="testcase-preview"></div>
+        <div class="testcase-run-action"><p>To test these questions again, load the set into the run controls below. Selecting a set does not make model calls.</p><button id="configure-cases" class="text-button" type="button" disabled>Use selected questions</button></div>
+      </section>
+
+      <p id="server-version-warning" class="warning-state version-warning" hidden>Restart the dashboard server in VS Code to load the current execution API. This page is connected to an older server process.</p>
+      <section class="surface run-workspace" id="run-workspace" aria-labelledby="run-heading">
+        <div class="section-head"><div><h2 id="run-heading">Run a new comparison</h2><p>Baseline means the original version; candidate means the changed version. Each model answers the same questions for both. By default, the change is the prompt.</p></div></div>
+        <div class="runtime-recovery"><p id="runtime-status" role="status">Checking the local runtime…</p><button id="runtime-start" type="button" disabled>Start Ollama</button></div>
+      <section class="control-strip" aria-label="Shared run settings">
+        <div class="strip-heading"><strong>New run</strong><span id="run-profile">Same questions for both models.</span></div>          <label>Questions per model<select id="case-count" aria-describedby="new-case-help"><option value="1">1 · quick check</option><option value="4" selected>4 · small sample</option><option value="5">5 · five-question sample</option><option value="8">8 · larger smoke sample</option></select></label><p id="new-case-help" class="data-caption">Creates new results; does not change saved testcases above.</p>
+        <div class="cost-note"><strong id="call-count">8 requests per model · 16 for both</strong><span>Each question needs two model calls: one with the original prompt and one with the changed prompt. Runs use your local CPU/GPU.</span></div>
+      </section>
+
+<div class="provider-config-grid"><article class="provider-config ollama_a">
+      <div class="config-heading"><span class="provider-icon" aria-hidden="true">A</span><h3>Model A</h3><span class="key-badge" id="ollama_a-key">Checking Ollama</span></div>
+
+      <div class="run-controls"><label>Model A<select id="ollama_a-model" required aria-describedby="model-help"><option value="llama3.2:3b">llama3.2:3b</option></select></label><button class="run-button" id="ollama_a-run" disabled type="button">Run Model A</button></div>
+      <p class="launch-status" id="ollama_a-launch-status" role="status" aria-live="polite">Checking Model A…</p>
+    </article><article class="provider-config ollama_b">
+      <div class="config-heading"><span class="provider-icon" aria-hidden="true">B</span><h3>Model B</h3><span class="key-badge" id="ollama_b-key">Checking Ollama</span></div>
+
+      <div class="run-controls"><label>Model B<select id="ollama_b-model" required aria-describedby="model-help"><option value="qwen2.5:3b">qwen2.5:3b</option></select></label><button class="run-button" id="ollama_b-run" disabled type="button">Run Model B</button></div>
+      <p class="launch-status" id="ollama_b-launch-status" role="status" aria-live="polite">Checking Model B…</p>
+    </article></div>
+<details class="advanced-settings" id="advanced-settings"><summary>Advanced settings · sampling, model changes and limits</summary><div class="advanced-fields">        <label>Selection seed<input id="selection-seed" type="text" value="portfolio-live-2026" maxlength="64" spellcheck="false" required aria-describedby="seed-help"></label>        <label>Max output tokens<input id="token-cap" type="number" value="2048" min="32" max="4096" step="1" required></label></div><div class="advanced-models"><fieldset><legend>Model A · advanced experiment</legend>      <label class="model-mode"><input type="checkbox" id="ollama_a-migration">Use a different baseline model (model migration)</label>
+      <label class="baseline-config" id="ollama_a-baseline-config" hidden>Model A baseline model ID<input id="ollama_a-baseline-model" type="text" value="llama3.2:3b" spellcheck="false" maxlength="100"></label></fieldset><fieldset><legend>Model B · advanced experiment</legend>      <label class="model-mode"><input type="checkbox" id="ollama_b-migration">Use a different baseline model (model migration)</label>
+      <label class="baseline-config" id="ollama_b-baseline-config" hidden>Model B baseline model ID<input id="ollama_b-baseline-model" type="text" value="qwen2.5:3b" spellcheck="false" maxlength="100"></label></fieldset></div>        <details class="run-limits"><summary>Run request and compute limits</summary><div class="limit-fields">
+          <label>Max requests per model<input id="request-allowance" type="number" min="2" max="64" step="1" value="8" required></label>
+          <label>Max prompt UTF-8 bytes per model<input id="prompt-byte-allowance" type="number" min="1" max="1048576" value="65536" required></label>
+          <label>Minimum seconds between requests<input id="request-interval" type="number" min="0" max="60" step="1" value="6" required></label>
+        </div><p>Requests are reserved before sending, including failures and ambiguous timeouts. Resume keeps the same allowance. Output reservations equal requests × token cap. Prompt bytes bound local input size; these runs use your CPU/GPU and make no cloud generation calls.</p></details>
+        <div class="field-guidance"><span id="seed-help">Seed: letters, digits, dot, underscore or hyphen; start with a letter or digit.</span><span id="model-help">Generator IDs must match their approved digest pins in model_roles.json. Llama and Qwen generate; the dedicated Phi judge cannot be selected here. Both generators must be cached in Ollama. No cloud API key is needed.</span></div>
+</details>
+        <p id="completion-profile" class="field-guidance" role="status">Loading matched completion settings…</p><div class="run-workspace-footer"><div><strong>Ready to run?</strong><p id="run-availability" role="status">Checking local runtime availability…</p></div><button id="run-both" disabled class="primary-action" type="button" aria-describedby="call-count run-availability">Run both models</button></div>
+        <p class="action-message" id="action-message" role="alert"></p>
+      </section>
+      <section class="comparison-intro" id="comparison-results">
+        <h2>Comparison results</h2>
+        <p id="alignment-status" role="status">Loading verified runs…</p>
+      </section>
+
+      <section class="split-grid" aria-label="Side-by-side provider results">
+        <article class="provider-panel ollama_a-panel" id="ollama_a-panel">
+          <div class="panel-head"><div class="provider-icon">A</div><div><h2>Model A</h2></div></div>
+          <details class="independent-run"><summary>Choose a saved result for this model</summary><div class="history-control"><label for="ollama_a-history">Saved run</label><select id="ollama_a-history"></select></div></details>
+          <div class="panel-job" id="ollama_a-job"></div>
+          <div class="panel-results" id="ollama_a-results"><div class="empty-state">Loading results…</div></div>
+        </article>
+
+        <article class="provider-panel ollama_b-panel" id="ollama_b-panel">
+          <div class="panel-head"><div class="provider-icon">B</div><div><h2>Model B</h2></div></div>
+          <details class="independent-run"><summary>Choose a saved result for this model</summary><div class="history-control"><label for="ollama_b-history">Saved run</label><select id="ollama_b-history"></select></div></details>
+          <div class="panel-job" id="ollama_b-job"></div>
+          <div class="panel-results" id="ollama_b-results"><div class="empty-state">Loading results…</div></div>
+        </article>
+      </section>
+
+      <p class="science-status" id="science-status" role="status">Descriptive evaluation only: a small public sample cannot establish a reliable model ranking. Numeric/format checks are active; semantic NLI is not a release gate.</p>
+      <details class="surface provider-evidence" id="comparison-details"><summary id="pair-heading">Detailed comparison &amp; uncertainty</summary>
+        <div id="pair-evidence" class="loading-state" aria-live="polite">Loading both verified run details…</div>
+      </details>
+
+</main>
+  </div>
+</body>
+</html>

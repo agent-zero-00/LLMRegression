@@ -1,0 +1,39 @@
+# Python and local tooling
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+work/
+
+# Private machine settings, credentials, model/data caches and generated evidence
+.env
+.env.*
+!.env.example
+.ollama-runtime.json
+*.log
+*.dump
+*.dpapi.json
+*.gguf
+data/external/
+data/gsm8k_exposure_history.json
+data/gsm8k_exposure_history.lock
+results/
+
+# Local agent instructions and working notes are not part of the developer repo
+AGENTS.md
+**/AGENTS.md
+plan.md
+STATUS.md
+PROJECT_BRIEF.md
+
+# Publish only maintained developer documentation and reviewed screenshots
+docs/*
+!docs/ARCHITECTURE.md
+!docs/SETUP_WINDOWS.md
+!docs/TESTING.md
+!docs/DATA_AND_MODELS.md
+!docs/assets/
+docs/assets/*
+!docs/assets/compare.png
+!docs/assets/history.png

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "base_model": "phi4-mini:3.8b",
+  "base_digest": "78fad5d182a7c33065e153a5f8ba210754207ba9d91973f57dffa7f487363753",
+  "model_tag": "llmreg-phi4-mini:3.8b",
+  "model_digest": "d79b4f069eebfc22143c54956f359925198ffc84e4fc1465e9c6c2675327d4c7",
+  "modelfile": "PhiJudge.Modelfile",
+  "modelfile_sha256": "1d0ad3b8669df8da87854b287fd452dad5e808476df92b51bb4a2b789ea8eb80",
+  "weight_layers": [
+    "sha256:3c168af1dea0a414299c7d9077e100ac763370e5a98b3c53801a958a47f0a5db"
+  ],
+  "reason": "Correct the no-tools system terminator; preserve official Phi weights and original model",
+  "effective_template_sha256": "febf589225c9728ab791f52e8897d7607a823d45368f0a4c92fa68997b40cce9",
+  "native_runner": "llamacpp",
+  "template_observation": "This runtime serves the GGUF Jinja chat template for the derived llama.cpp model; the corrected Go template is retained in the manifest. Runner/renderer also changes, so before/after is not a template-only causal experiment."
+}
