@@ -310,4 +310,4 @@ The server is a local portfolio tool. Public access and a remotely reachable lap
 
 For a bug report, include the page/command, selected run/case/review IDs, expected versus observed behavior and redacted log lines. Do not publish credentials, private configuration or sensitive answers. Run the relevant software checks before proposing changes; never replace a real model result with a fabricated passing response.
 
-Data and model licenses apply separately; refer to [upstream sources](docs/DATA_AND_MODELS.md) and the committed manifests/role definitions. No project source license has been selected yet, and no model weights are redistributed here.
+Data and model licenses apply separately; refer to [upstream sources](docs/DATA_AND_MODELS.md) and the committed manifests/role definitions. The project source is licensed under the [MIT License](LICENSE). Dataset/model terms apply separately, and no model weights are redistributed here.
