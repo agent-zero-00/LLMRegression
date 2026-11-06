@@ -161,9 +161,21 @@ class DashboardPageTests(unittest.TestCase):
             configure_logging('DEBUG',stream=stream)
             status,_,headers=self.get('/compare?private=must_not_enter_logs')
             self.assertEqual(status,200)
-            output=stream.getvalue()
-            self.assertIn(headers['X-Request-ID'],output)
-            self.assertIn('event=http.completed',output);self.assertIn('duration_ms=',output)
+            # The client may receive the body before the worker logs its completed
+            # write. Await the actual correlated event before inspecting/resetting
+            # the sink; receiving bytes is not a server-thread completion barrier.
+            import time
+            deadline=time.monotonic()+5
+            completed=[]
+            while time.monotonic()<deadline:
+                output=stream.getvalue()
+                completed=[line for line in output.splitlines()
+                           if 'request='+headers['X-Request-ID'] in line
+                           and 'event=http.completed' in line]
+                if completed:break
+                threading.Event().wait(.01)
+            self.assertTrue(completed,'No correlated HTTP completion event within5seconds')
+            self.assertIn('duration_ms=',completed[-1])
             self.assertNotIn('must_not_enter_logs',output)
         finally:configure_logging('INFO')
 

@@ -51,3 +51,14 @@ The committed workflow defines Ubuntu source checks and a real ephemeral Postgre
 The trusted Windows `local-live-gate` is manual-only, requires protected runner/environment setup and is skipped on ordinary pushes and pull requests. Do not install a self-hosted runner for untrusted pull-request code. Its optional credentials belong in the chosen protected runner/environment, never source. Inspect actual GitHub Actions receipts; local success is not a hosted run.
 
 The dated local acceptance is summarized in README. Current screenshots are real saved observations, not QA fixtures. Native Windows Save-dialog interaction, hosted capacity/SLA, independent human judge alignment and public Render access are not established by these local checks.
+
+
+## Hosted public-demo checks
+
+Use a fresh browser session without cached operator credentials. Compare should show Public demo, the shared remaining allowance and fixed one-question settings. The same native workflow runs on the host; browsing a saved run never generates another response. One explicit Run both submission reserves four requests. Inspect both queued/running/finished states, matching source labels, full actual responses, independent logs, captured IDs and the newly persisted History rows. Gate FAIL is a legitimate result; never rerun merely to obtain a PASS.
+
+Verify anonymous `/api/state` reports `access.operator=false`, forged access headers remain public, and privileged POSTs require the operator login. Invalid larger-case/model-migration/budget overrides must be rejected before dispatch. The filesystem/concurrency/process admission tests use real isolated journals and the HTTP tests use actual handlers, not mocked model clients. Current live checks must not silently consume more requests than explicitly authorized.
+
+Operator App checks must launch the existing safe QA subprocess and save a checksum-verified report plus its ordinary `results/software_qa/latest.json` pointer. A private CLI receipt in another output directory is not automatically displayed. The QA subprocess explicitly isolates the live public-access flag; this does not change the parent application's permissions. Missing, failed and stale reports remain labelled as such.
+
+Do not exercise mutation suites against primary storage. Keep the existing disposable-database validation and source-specific skip reasons. Native browser Save As dialogs require verification of the resulting actual file; a timeout waiting for a browser download event alone is not evidence that a download completed or that application export logic failed.

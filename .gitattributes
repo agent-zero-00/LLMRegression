@@ -1,3 +1,6 @@
 # Preserve the exact reviewed bytes used by the judge recipe checksum.
 # CRLF is intentional for this byte-pinned artifact; retain other whitespace checks.
 /config/PhiJudge.Modelfile -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
+# Keep native Linux deployment scripts portable.
+/deploy/gcp/*.sh text eol=lf

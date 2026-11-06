@@ -1,0 +1,7 @@
+{
+  "daily_requests": 24,
+  "case_count": 1,
+  "max_output_tokens": 2048,
+  "max_prompt_bytes": 65536,
+  "min_interval_seconds": 6
+}

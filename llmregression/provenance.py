@@ -85,7 +85,7 @@ def validate_live_capture(suite: Suite, suite_path: Path, responses_path: Path,
             if item.get('max_output_tokens')!=metadata['max_output_tokens_per_case'] or validate_native_observation(item,local,model)!=local_outputs[item['case_id']]:
                 raise ValidationError('Local output/cap differs from original native response')
             case=next(c for c in suite.cases if c.id==item['case_id'])
-            expected_request=dict(model=model,messages=[dict(role='system',content=instructions_path.read_text(encoding='utf-8')),dict(role='user',content=case.input)],
+            expected_request=dict(model=model,messages=[dict(role='system',content=instructions_path.read_bytes().decode('utf-8')),dict(role='user',content=case.input)],
                 stream=False,keep_alive=0,options={**local['options'],'num_predict':metadata['max_output_tokens_per_case']})
             if item.get('request')!=expected_request:
                 raise ValidationError('Saved local request differs from suite, instructions or generation options')

@@ -68,9 +68,9 @@ def check_concerns(identifier):
 
 def source_snapshot(root=ROOT):
     paths = []
-    for folder in ('llmregression', 'tests', 'config', 'migrations', '.github', 'scripts'):
+    for folder in ('llmregression', 'tests', 'config', 'migrations', '.github', 'scripts', 'deploy'):
         paths.extend(p for p in (root / folder).rglob('*') if p.is_file()
-                     and '__pycache__' not in p.parts and p.suffix in ('.py', '.js', '.cjs', '.css', '.html', '.sql', '.json', '.txt', '.yml', '.yaml', '.toml', '.ps1', '.Modelfile'))
+                     and '__pycache__' not in p.parts and p.suffix in ('.py', '.js', '.cjs', '.css', '.html', '.sql', '.json', '.txt', '.yml', '.yaml', '.toml', '.ps1', '.sh', '.Modelfile'))
     paths.extend(root.glob('requirements*.txt'))
     paths.extend((root / 'data').glob('*manifest.json'))
     hashes = {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(paths)}
@@ -164,7 +164,11 @@ class MeasuredResult(unittest.TextTestResult):
         super().addSubTest(test, subtest, err)
 
 
-def run_checks(out, *, isolated_database=None):
+def prepare_check_environment(isolated_database=None):
+    # Test HTTP servers use the default local/operator profile. This is the QA
+    # child process only; the live host retains its public admission policy.
+    # Public boundary tests explicitly configure their own real public state.
+    os.environ['LLMREGRESSION_PUBLIC_DEMO'] = '0'
     profile = 'source_and_genuine_evidence'
     if isolated_database is None:
         for name in FLAGS:
@@ -175,6 +179,11 @@ def run_checks(out, *, isolated_database=None):
     else:
         require_isolated_database(isolated_database)
         profile = 'isolated_integration'
+    return profile
+
+
+def run_checks(out, *, isolated_database=None):
+    profile = prepare_check_environment(isolated_database)
     before = source_snapshot()
     started = datetime.now(timezone.utc).isoformat()
     suite = unittest.defaultTestLoader.discover(str(ROOT / 'tests'))

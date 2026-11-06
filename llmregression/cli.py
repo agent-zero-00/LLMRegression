@@ -68,6 +68,12 @@ def _compare_capture(args: argparse.Namespace, *, fresh_live_run: bool) -> int:
     except (ValidationError, OSError, UnicodeError) as exc:
         logger.error("Comparison error: %s", exc)
         logger.debug("Comparison traceback", exc_info=True)
+        if fresh_live_run:
+            from .provider_errors import write_failure
+            try:
+                write_failure(args.out.parent / 'failure.json', exc, args.provider, 'comparison_validation')
+            except OSError:
+                logger.error("Could not save comparison failure facts")
         return 2
 
     verdict = "PASS" if metrics["gate"]["passed"] else "FAIL"
@@ -364,7 +370,7 @@ def _run_cli(argv: list[str] | None = None) -> int:
         logger.info("Provider captures complete provider=%s observed_responses=%d unique_response_ids=%d resumed=%s",
                     args.provider, 2 * len(suite.cases), len(baseline_ids | candidate_ids),args.resume)
         comparison_args = argparse.Namespace(
-            suite=suite_path, baseline=args.out / "baseline.jsonl", candidate=args.out / "candidate.jsonl",
+            provider=args.provider, suite=suite_path, baseline=args.out / "baseline.jsonl", candidate=args.out / "candidate.jsonl",
             baseline_metadata=args.out / "baseline.metadata.json",
             candidate_metadata=args.out / "candidate.metadata.json",
             baseline_instructions=snapshot_paths["baseline"],

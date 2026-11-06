@@ -2,11 +2,15 @@
 
 **Catch regressions when an LLM prompt or model changes, and keep the evidence explaining the decision.**
 
-LLMRegression is a local evaluation framework with a browser dashboard. It asks real models the same labelled questions, compares an original version (**baseline**) with a changed version (**candidate**), checks declared acceptance rules and saves the original results in PostgreSQL.
+LLMRegression is an evaluation framework with a public browser demo and a reproducible local workflow. It asks real models the same labelled questions, compares an original version (**baseline**) with a changed version (**candidate**), checks declared acceptance rules and saves the original results in PostgreSQL.
 
 It is built for developers who need more than “the new prompt seems better.” You can see the expected answer, both actual model responses, what passed or failed, execution logs and previous comparisons in one traceable workflow.
 
-The current application runs locally on Windows with Python, Ollama and PostgreSQL. It uses real local inference without cloud API keys. Render hosting is future work.
+**[Open the live LLMRegression demo](https://llmregression.34-29-156-220.sslip.io/compare)** — hosted on Google Cloud Compute Engine.
+
+Visitors can browse genuine saved comparisons and launch a one-question test with Llama, Qwen or both, without signing in or providing API keys. The hosted CPU runs native Ollama inference; the developer's laptop does not need to stay on. A shared daily allowance protects the demo: **24 generator requests per UTC day**, **2 per model comparison** or **4 for both**, with one native request executing at a time. The dashboard displays remaining capacity. If the allowance is exhausted, saved results remain available.
+
+Advanced runs, judge execution, software-QA launch and runtime/cancel/resume actions require the separate operator login. The same project also runs locally on Windows with Python, Ollama and PostgreSQL; the setup below covers that workflow. See [cloud architecture and operator notes](deploy/gcp/README.md) for the hosted boundaries.
 
 ![Compare page showing genuine saved model answers](docs/assets/compare.png)
 
@@ -51,9 +55,9 @@ The active task is GSM8K arithmetic, so source labels and numeric/final-answer r
 | Rule-based release gate | New-failure, pass-rate-drop and minimum-acceptance thresholds |
 | Dedicated advisory LLM judge | Phi reviews saved baseline/candidate answers in both answer orders |
 | Traceable evidence | Original captures, checksums, dataset/prompt/model/options identities, usage and latency |
-| Durable execution | Queued GPU work, request reservations, finite budgets, cancellation and same-ID resume |
+| Durable execution | Queued native inference, request reservations, finite budgets and operator-controlled cancellation/resume |
 | Previous comparisons | History filters, source-compatible comparisons, charts and a run ledger |
-| Export and investigation | CSV, print/Save PDF, browser-local notes and localhost view links |
+| Export and investigation | CSV, print/Save PDF, browser-local notes and shareable dashboard view links |
 | Separate software QA | Functional, database, recovery and security concern pages with measured results |
 | CI integration | Pinned source checks, an actual ephemeral PostgreSQL job and a guarded manual native-inference job |
 
@@ -76,7 +80,7 @@ flowchart TD
 
 For a prompt comparison, each generator answers both the original and changed prompt. For an approved model migration, instructions are frozen while baseline/candidate model identity changes. Comparing Llama with Qwen is a separate view across those model-specific runs.
 
-Both model slots can submit independently. On the tested single-GPU laptop, **one native worker executes at a time** and the peer queues. Asynchronous submission does not mean two large models compete for GPU memory simultaneously.
+Both model slots can submit independently. **One native worker executes at a time** and the peer queues, on both the single-GPU laptop and the CPU-only hosted VM. Asynchronous submission does not mean simultaneous model execution. Each slot retains its own progress, logs, results and errors.
 
 Before dispatch, the runner reserves its request allowance. Completed responses are journalled with their identities. Cancellation and resume preserve frozen settings and saved response IDs; saved answers are not replayed as new inference. See [architecture](docs/ARCHITECTURE.md) for component boundaries.
 
@@ -144,11 +148,11 @@ On a fresh database, saved comparisons are empty until a genuine run completes. 
 
 | Page | What to do |
 |---|---|
-| **Compare** | Configure questions, models, seed and budgets. Run either model or both. Inspect expected/actual answers, baseline disclosures, acceptance reasons and each model's log. |
+| **Compare** | Run either model or both. Inspect expected/actual answers, baseline disclosures, acceptance reasons and per-model logs. Public runs use the displayed fixed limits; local/operator runs also expose advanced settings. |
 | **History** | Review previous comparisons; filter dates/models/gates/cohorts; select trend points and table rows; compare source-compatible cases; export CSV or print. |
 | **Issues** | Investigate completed quality failures separately from generation technical errors and their recorded origins. |
 | **Evaluation** | Open dedicated regression, comparative, rule, provenance, LLM-judge and judge-alignment topics. |
-| **App checks** | Run safe software QA and inspect separate functional, database, recovery and security results. |
+| **App checks** | Inspect measured functional, database, recovery and security reports. Running software QA requires local/operator access. |
 
 ### First real comparison
 
@@ -164,7 +168,7 @@ The shared Normal/Easy selector lists actual saved question sets. Both profiles 
 
 ### Optional judge review
 
-On Evaluation → LLM-as-a-Judge, select matching saved A/B sources and the dedicated Phi judge. It judges original saved answers; it does not regenerate them. Each source/case needs two requests to swap answer positions, or four requests for both sources.
+With local/operator access, open Evaluation → LLM-as-a-Judge and select matching saved A/B sources and the dedicated Phi judge. Public visitors can inspect existing judge evidence. It judges original saved answers; it does not regenerate them. Each source/case needs two requests to swap answer positions, or four requests for both sources.
 
 Inspect both orientations and the original numeric gate. Missing/rejected reviews stay unavailable, with their saved raw evidence. **Phi is advisory and cannot approve a release**: independent human calibration is missing, and real tests exposed position-sensitive and contradictory judgments.
 
@@ -241,7 +245,22 @@ On 4 November 2026, the local acceptance recorded:
 | Responsive browser checks | 16 routes at 4 widths, including 320 px: 64 checks passed |
 | Evidence and exports | Exact source/answer reconciliation, CSV, two visually reviewed PDF pages and isolated backup restoration |
 
-These are dated workstation measurements, not promises of identical scores or a claim that hosted CI has already run. Each QA profile reports skipped checks honestly.
+These are dated workstation measurements, not promises of identical scores. Each QA profile reports skipped checks honestly; hosted software CI and hosted native inference are separate forms of evidence.
+
+### Recorded public cloud verification
+
+On 6 November 2026, a fresh anonymous browser submission completed one shared GSM8K question through both generators, the existing CLI/capture/evaluator workflow and PostgreSQL:
+
+| Check | Observed result |
+|---|---|
+| External TLS and public access | 44 real checks passed: pages/assets/evidence, forged-role rejection, protected operator actions and invalid-input/origin rejection |
+| Fresh native inference | Exactly 4 new requests; no response reuse, automatic retries, judge calls or allowance extensions |
+| Llama original / changed | 1/1 accepted / 1/1 accepted; quality gate PASS |
+| Qwen original / changed | 0/1 accepted / 1/1 accepted; original final-answer punctuation failed the frozen format; quality gate PASS |
+| Shared admission | Remaining daily allowance changed from 24 to 20 |
+| Persistence | 2 new completed comparisons; 4 total hosted runs; both original saved-run views unchanged |
+
+Both new candidate answers matched the public source label `220` for `gsm8k_0591`. These are actual observations, not a prefilled demo or a model ranking. The two earlier genuine quality failures and rejected advisory judge attempts remain visible. The final 6 November operator QA ran 167 tests with 44 skipped records and no failures/errors, making zero model requests. Its ordinary checksum-verified report is visible on all App checks pages and matches the installed source snapshot. Database mutation checks are deliberately disabled in this safe profile; the separate 5 November isolated PostgreSQL QA passed without changing primary evidence. Skipped checks are not passes.
 
 ![History with genuine passing and failing comparisons](docs/assets/history.png)
 
@@ -263,6 +282,7 @@ LLMRegression/
 ├── config/                 Prompts, thresholds, model roles, limits and judge protocol
 ├── data/                   Pinned dataset manifests; downloaded cache is ignored
 ├── docs/                   Setup, architecture, testing, data/model notes and screenshots
+├── deploy/gcp/             Reviewed Linux/cloud bootstrap and operator helpers
 ├── llmregression/          Inference, validation, evaluation, storage, orchestration and UI
 ├── migrations/             Ordered PostgreSQL schema migrations
 ├── scripts/                Startup, private setup, verification and operator utilities
@@ -280,27 +300,29 @@ Generated `results/`, downloaded data/models, local agent instructions and plann
 - The application uses a restricted database role; operator migration credentials are stored separately.
 - Source hashes, frozen settings and capture identities prevent silently mixing unrelated results.
 - Requests/output budgets, local-origin validation and bounded execution protect the workflow.
-- Browser notes are local to that browser; localhost share links require the local server to be running.
+- Browser notes remain local to that browser. Hosted view links open public saved results; local links require that local server to be running.
 
-The server is a local portfolio tool. Public access and a remotely reachable laptop worker need authenticated, bounded deployment architecture; do not expose the loopback application directly as a public service.
+The hosted demo uses a Caddy HTTPS gateway, restricted PostgreSQL runtime login and separate non-root services. Only ports 80/443 are public; application, Ollama and PostgreSQL listen on loopback. Caddy overwrites the upstream access-role header on every route and strips credentials; the application independently restricts public actions and commits a locked, durable shared reservation before dispatch. The raw loopback application must never be exposed directly.
+
+Public admission is enabled explicitly on the cloud host and is off by default locally. One question, fixed generator identities, 2048 output tokens per response, 8192 context tokens and a 600-second response deadline bound each public run. Accepted/ambiguous reservations are not refunded; invalid/corrupt admission state fails closed. This is a single-host request/compute limit, **not a Google Cloud dollar-spend cap** or a distributed quota. The VM, disk and public IP consume the hosting account's resources independently of model-request admission.
 
 ## Known limitations
 
 - Small, repeatedly exposed public GSM8K samples verify mechanics; they cannot establish dependable rankings or out-of-domain accuracy.
 - Numeric/final-answer acceptance does not certify every reasoning step in a worked solution.
 - Phi is a dedicated family but is not a qualified human-aligned judge. Position sensitivity, disagreement and invalid output remain visible; Phi/NLI do not control the release gate.
-- Supported local setup is the tested Windows configuration. Hosted software checks are separate from running GPU inference elsewhere.
+- Supported paths include the tested Windows local workflow and Ubuntu CPU deployment. Inference latency depends on the host; GPU acceleration is not used by the hosted demo.
 - The native Windows Save-dialog interaction and hosted capacity/SLA are not established by local print/concurrency checks.
-- Render hosting has not been implemented or deployed as part of this version.
+- Hosting is currently Google Cloud, not Render. The public demo has shared finite capacity and no high-availability or latency SLA.
 
 ## Troubleshooting
 
 | Symptom | What to check |
 |---|---|
-| Page unavailable | Keep the startup terminal open; use its actual listening port. |
+| Page unavailable | Local: keep the startup terminal open and use its actual port. Hosted: check the VM, Caddy/TLS and service health; do not expose internal ports. |
 | No saved testcases | A fresh DB is empty. Run a real comparison; no demo answer is automatically inserted. |
 | Run controls unavailable | Inspect PostgreSQL/runtime status and installed model tags/digests. Use the setup guide; no model download occurs on normal startup. |
-| Model appears queued | One GPU lease runs native work at a time. Inspect that model's own job/log. |
+| Model appears queued | One native execution lease runs work at a time. Inspect that model's own job/log. |
 | Quality gate failed | Compare expected and actual answers plus format/threshold reasons. A successful request can contain a wrong answer. |
 | Judge output rejected | Inspect the preserved raw assessment and protocol violation. Do not repair or retry it to force a score. |
 | Database permission error | Use the restricted runtime login for the app and the separate operator tool for migrations; never disable integrity checks to bypass it. |

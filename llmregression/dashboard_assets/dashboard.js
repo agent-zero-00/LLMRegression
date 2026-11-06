@@ -192,7 +192,7 @@ async function refresh() {
 }
 
 function executionPhaseLabel(job) {
-  if (job.execution_phase === 'queued') return 'Queued for the local GPU worker';
+  if (job.execution_phase === 'queued') return 'Queued for the local inference worker';
   if (job.execution_phase === 'inference') return 'Running local inference';
   return 'Execution active · detailed worker phase unavailable';
 }
@@ -222,7 +222,7 @@ function renderJob(provider) {
   if (!job || (["passed","gate_failed"].includes(job.status) && ui.selected[provider] !== job.id)) return;
   const classes = {running: "pending", passed: "", gate_failed: "fail", error: "error"};
   const labels = {
-    running: `${executionPhaseLabel(job)} · ${job.case_count} case${job.case_count===1?'':'s'} · ${job.progress?.baseline ?? 0} baseline and ${job.progress?.candidate ?? 0} candidate responses saved / ${job.case_count * 2} total. Both jobs may be submitted; one GPU comparison executes at a time.`,
+    running: `${executionPhaseLabel(job)} · ${job.case_count} case${job.case_count===1?'':'s'} · ${job.progress?.baseline ?? 0} baseline and ${job.progress?.candidate ?? 0} candidate responses saved / ${job.case_count * 2} total. Both jobs may be submitted; one comparison executes at a time.`,
     passed: "EVALUATION PASS · Execution completed and configured evaluation rules passed.",
     gate_failed: "EVALUATION FAIL · Execution completed; configured evaluation rules rejected the result. See the exact rule reasons in the selected result.",
     error: `TECHNICAL ERROR · ${job.outcome?.origin_label || "Origin not established"}. ${job.error || "Execution could not complete."} Saved ${job.progress?.baseline ?? 0} baseline + ${job.progress?.candidate ?? 0} candidate responses / ${job.case_count * 2}. ${job.evaluation_available ? "A saved evaluation is available; its verdict is separate from this execution error." : "No completed evaluation is available for this attempt."}`,
@@ -241,8 +241,8 @@ function renderJob(provider) {
       extensionLabel.append(extension);message.append(extensionLabel);
       const resume = node("button", "run-button", `Resume saved run · up to ${job.remaining_requests} new request${job.remaining_requests===1?'':'s'}`);
       resume.type = "button";
-      resume.title = "Uses the original source, model, cap, prompts and gate. Only missing responses are requested; local compute uses your CPU/GPU.";
-      resume.disabled = !ui.connected || ui.state.dashboard_schema !== 8 || ui.submitting.has(provider);
+      resume.title = "Uses the original source, model, cap, prompts and gate. Only missing responses are requested; local compute uses the inference host’s CPU/GPU.";
+      resume.disabled = publicVisitor() || !ui.connected || ui.state.dashboard_schema !== 8 || ui.submitting.has(provider);
       resume.addEventListener("click", () => {
         const additional=Number(extension.value);
         extension.setCustomValidity(Number.isInteger(additional) && additional>=0 && additional<=64 && additional+(job.remaining_request_allowance ?? 0)>=job.remaining_requests ? '' : 'Approve enough additional requests to complete the missing responses; original settings remain frozen.');
@@ -254,7 +254,7 @@ function renderJob(provider) {
   }
   if (job.status === 'running') {
     const cancel=node('button','text-button','Stop after current request');
-    cancel.type='button';
+    cancel.type='button';cancel.disabled=publicVisitor();cancel.title=publicVisitor()?'Operator sign-in is required to stop shared work.':'';
     cancel.addEventListener('click',async()=>{
       try { const response=await api('/api/cancel',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({run_id:job.id})}); ui.message=response.message; render(); }
       catch(error) {ui.message=`Cancellation could not be confirmed: ${error.message}`; render();}
@@ -594,8 +594,50 @@ function updateInstalledChoices(provider) {
   select.value=value;
 }
 
+function publicVisitor() { return Boolean(ui.state?.access?.enabled && !ui.state.access.operator); }
+
+function renderAccess() {
+  const access=ui.state?.access;
+  let banner=byId('public-access');
+  if(!access?.enabled) {if(banner)banner.remove();return;}
+  if(!banner) {
+    banner=node('aside','notice');banner.id='public-access';banner.setAttribute('aria-label','Demo access and shared limits');
+    document.querySelector('main').prepend(banner);
+  }
+  banner.replaceChildren();
+  if(access.operator) {banner.append(node('strong','','Operator session · advanced actions enabled.'));return;}
+  banner.append(node('strong','','Public demo · real model inference on the hosted CPU. '),
+    node('span','',access.ready ? `${access.remaining_requests}/${access.policy.daily_requests} shared requests remain today (UTC). One question per model: 2 requests for A or B, 4 for both. ${access.policy.max_output_tokens} output tokens per response; one inference request runs at a time. ` : `${access.error} `),
+    node('span','',`Allowance resets ${new Date(access.resets_at_utc).toLocaleString()}. Accepted work reserves its allowance even if it fails. Saved results remain available. `));
+  const login=node('a','text-button','Operator sign-in');login.href=access.operator_url;banner.append(login);
+}
+
+function applyPublicProfile() {
+  if(!publicVisitor() || page!=='compare') return;
+  const access=ui.state.access;
+  for(const [id,value] of Object.entries({'case-count':access.policy.case_count,'token-cap':access.policy.max_output_tokens,'request-allowance':access.run_limits.max_requests,'prompt-byte-allowance':access.run_limits.max_prompt_bytes,'request-interval':access.run_limits.min_interval_seconds})) {
+    byId(id).value=String(value);byId(id).disabled=true;
+  }
+  for(const provider of providers) {
+    byId(`${provider}-model`).value=ui.state.providers[provider].default_model;
+    byId(`${provider}-model`).disabled=true;
+    byId(`${provider}-migration`).checked=false;
+    byId(`${provider}-migration`).disabled=true;
+    byId(`${provider}-baseline-config`).hidden=true;
+    if(!access.ready || access.remaining_requests<2) byId(`${provider}-run`).disabled=true;
+  }
+  if(!access.ready || access.remaining_requests<4) byId('run-both').disabled=true;
+  byId('advanced-settings').hidden=true;
+  byId('runtime-start').hidden=true;
+  byId('configure-cases').disabled=true;
+  byId('configure-cases').title='Public runs use one question. Inspect any saved set here; advanced sampling requires operator sign-in.';
+  byId('run-profile').textContent='Public quick check · one shared question for both models.';
+  if(!access.ready || access.remaining_requests<2) byId('run-availability').textContent=access.error || 'Today’s shared allowance is exhausted. Browse saved results or return after the reset time above.';
+}
+
 function render() {
   if (!ui.state) return;
+  renderAccess();
   byId('global-feedback').textContent=ui.message || '';
   byId('global-feedback').hidden=!ui.message;
   for(const id of ['export-csv','download-pdf','copy-share']) if(byId(id)) byId(id).disabled=ui.state.dashboard_schema!==8;
@@ -618,6 +660,7 @@ function render() {
   }
   const runFeedback=ui.message && /^(Settings need attention:|Run could not start|Could not resume|Cancellation)/.test(ui.message);
   const profile=ui.state.generation_profile;
+  if(publicVisitor()) {byId('case-count').value='1';byId('token-cap').value=ui.state.access.policy.max_output_tokens;}
   if(!ui.completionInitialized) {
     byId('token-cap').value=profile.default_output_tokens;
     ui.completionInitialized=true;
@@ -629,10 +672,11 @@ function render() {
   byId('global-feedback').hidden=!byId('global-feedback').textContent;
   const runtime=ui.state.runtime_control, availableRuntime=ui.state.local_runtime?.available;
   const runtimeButton=byId('runtime-start');
-  runtimeButton.hidden=Boolean(availableRuntime);
+  runtimeButton.hidden=Boolean(availableRuntime) || runtime?.manager==='external';
   runtimeButton.disabled=!ui.connected || !runtime?.supported || runtime.can_start===false || runtime.starting || ui.runtimeSubmitting;
   runtimeButton.textContent=runtime?.starting || ui.runtimeSubmitting ? 'Starting Ollama…' : 'Start Ollama';
-  byId('runtime-status').textContent=!ui.connected ? 'Dashboard connection is unavailable. Select Refresh after its server is running.' : availableRuntime ? `Ollama ${ui.state.local_runtime.runtime_version} is ready · ${runtime?.managed ? 'managed by this dashboard' : 'existing local runtime'}. Cached models are reused.` : runtime?.starting || ui.runtimeSubmitting ? 'Starting the pinned local runtime. No download or model request is sent.' : runtime?.error || (runtime?.supported ? 'Ollama is stopped. Start it here to enable the installed models; no generation runs automatically.' : 'This older server has no runtime recovery action. Restart the dashboard to load the current backend.');
+  const runtimeOwner=runtime?.manager==='external' ? 'managed by the host service' : runtime?.managed ? 'managed by this dashboard' : 'existing local runtime';
+  byId('runtime-status').textContent=!ui.connected ? 'Dashboard connection is unavailable. Select Refresh after its server is running.' : availableRuntime ? `Ollama ${ui.state.local_runtime.runtime_version} is ready · ${runtimeOwner}. Cached models are reused.` : runtime?.starting || ui.runtimeSubmitting ? 'Starting the pinned local runtime. No download or model request is sent.' : runtime?.error || runtime?.message || (runtime?.supported ? 'Ollama is stopped. Start it here to enable the installed models; no generation runs automatically.' : 'This older server has no runtime recovery action. Restart the dashboard to load the current backend.');
   const semantic=ui.state.semantic_readiness;
   byId('science-status').textContent=semantic ? `Descriptive scores only; model ranking not established. Numeric/format rules are active. Historical NLI: precision ${(semantic.precision*100).toFixed(1)}%, false-positive rate ${(semantic.false_positive_rate*100).toFixed(1)}% on ${semantic.heldout_response_count} held-out labeled responses. Semantic release gate: disabled.` : 'Descriptive scores only; model ranking not established. Numeric/format rules are active; no validated semantic release gate.';
   prepareCaseView();renderCaseBrowser();
@@ -662,7 +706,7 @@ function render() {
   byId('run-profile').textContent=Number(byId('case-count').value)===EASY_CASE_PRESET.count && byId('selection-seed').value===EASY_CASE_PRESET.seed
     ? 'Easy testcases · five sourced multi-step questions.' : 'Standard selection · same questions for both models.';
   for (const id of ["case-count", "selection-seed", "token-cap","request-allowance","prompt-byte-allowance","request-interval"]) byId(id).disabled = busy;
-  byId("run-availability").textContent = ui.state.dashboard_schema !== 8 ? "Restart the server to enable live execution." : busy ? "Shared settings are locked during execution. The other model slot can still run with the same settings; progress is below." : providers.some(p=>!ui.state.providers[p]?.available) ? "Start Ollama locally to enable inference. No cloud API keys are used." : "Submits both model comparisons. One GPU worker runs them sequentially; progress and errors stay separate.";
+  byId("run-availability").textContent = ui.state.dashboard_schema !== 8 ? "Restart the server to enable live execution." : busy ? "Shared settings are locked during execution. The other model slot can still run with the same settings; progress is below." : providers.some(p=>!ui.state.providers[p]?.available) ? "Start Ollama locally to enable inference. No cloud API keys are used." : "Submits both model comparisons. One inference worker runs them sequentially; progress and errors stay separate.";
   if(!busy && !availableRuntime) byId('run-availability').textContent=runtime?.starting ? 'Waiting for Ollama to become ready.' : 'Start the local runtime above before sending model requests.';
   if(!busy && ui.state.local_runtime?.available && providers.some(p=>!ui.state.local_runtime.models[byId(`${p}-model`).value.trim()])) byId('run-availability').textContent='The selected model is not in this runtime catalog. Choose an installed tag or explicitly install it; no automatic download is attempted.';
   updateRequestCount();
@@ -681,6 +725,7 @@ function render() {
     alignment.textContent = ui.message || "Run each model slot or choose two saved runs to compare.";
   }
   renderPairEvidence();
+  applyPublicProfile();
 }
 
 function renderAttempts() {
@@ -751,6 +796,7 @@ function validateRunSettings(selectedProviders) {
 function runRequest(provider) {
   const count=Number(byId('case-count').value), cap=Number(byId('token-cap').value);
   const model=byId(`${provider}-model`).value.trim();
+  if(publicVisitor()) return {provider,model:ui.state.providers[provider].default_model,case_count:ui.state.access.policy.case_count,selection_seed:byId('selection-seed').value.trim(),max_output_tokens:ui.state.access.policy.max_output_tokens,limits:ui.state.access.run_limits};
   return {provider,model,case_count:count,selection_seed:byId('selection-seed').value.trim(),max_output_tokens:cap,
     limits:{max_requests:Number(byId('request-allowance').value),max_prompt_bytes:Number(byId('prompt-byte-allowance').value),max_reserved_output_tokens:Number(byId('request-allowance').value)*cap,min_interval_seconds:Number(byId('request-interval').value)},
     ...(byId(`${provider}-migration`).checked ? {baseline_model:byId(`${provider}-baseline-model`).value.trim(),candidate_model:model} : {})};
@@ -763,7 +809,7 @@ function renderLaunchStatus(provider, blocked='') {
   else if (ui.launchErrors[provider]) {text=ui.launchErrors[provider];kind='blocked';}
   else if (job && !blocked) {
     const saved=(job.progress?.baseline ?? 0)+(job.progress?.candidate ?? 0), total=job.case_count*2;
-    if (job.status==='running') {const elapsed=Math.max(0,Math.floor((Date.now()-Date.parse(job.started_at_utc))/1000));text=`${executionPhaseLabel(job)} · ${saved}/${total} responses saved · ${Number.isFinite(elapsed)?elapsed:0}s since accepted. ${job.execution_phase==='inference'?'Cached-weight loading, GPU warm-up and configured request pacing are included.':''}`;kind='running';}
+    if (job.status==='running') {const elapsed=Math.max(0,Math.floor((Date.now()-Date.parse(job.started_at_utc))/1000));text=`${executionPhaseLabel(job)} · ${saved}/${total} responses saved · ${Number.isFinite(elapsed)?elapsed:0}s since accepted. ${job.execution_phase==='inference'?'Cached-weight loading, runtime warm-up and configured request pacing are included.':''}`;kind='running';}
     else if (['passed','gate_failed'].includes(job.status)) {text=`Latest run completed · ${job.progress?.total ?? total}/${total} responses saved · Evaluation ${job.status==='passed'?'PASS':'FAIL'}. ${job.status==='gate_failed'?'Inspect the rule failures in results.':'All configured rules passed.'}`;kind='complete';}
     else {text=job.outcome?.kind==='cancelled' ? 'Stopped · saved responses retained. Resume is available in results when recovery is valid.' : `Technical error · ${job.error || 'See results for diagnostic details.'}`;kind='blocked';}
     target.title=`Latest accepted run: ${job.id}`;
@@ -1528,8 +1574,8 @@ function copyViewLink() {
   if (selected.ollama_b) url.searchParams.set("ollama_b", selected.ollama_b);
   if (bridge.getCaseId()) url.searchParams.set("case", bridge.getCaseId());
   $("share-link").value = url.toString(); $("share-link-container").hidden = false;
-  navigator.clipboard.writeText(url.toString()).then(() => bridge.message("Local view link copied. It works on this computer while the dashboard is running; browser notes are not shared."))
-    .catch(() => bridge.message(`Could not access clipboard. Copy this local link: ${url}`));
+  navigator.clipboard.writeText(url.toString()).then(() => bridge.message("View link copied. It opens these saved results on this dashboard; browser notes are not shared."))
+    .catch(() => bridge.message(`Could not access clipboard. Copy this view link: ${url}`));
 }
 
 function initAnalytics() {

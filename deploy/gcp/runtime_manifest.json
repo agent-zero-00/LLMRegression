@@ -1,0 +1,10 @@
+{
+  "version": "0.40.5",
+  "platform": "linux-amd64",
+  "executable": "/opt/llmreg-ollama/0.40.5/bin/ollama",
+  "executable_sha256": "505c0068464497f69932d1ae5d8b6c9ad6fdcf07342c683d78dfb1ced60558e6",
+  "archive_url": "https://github.com/ollama/ollama/releases/download/v0.40.5/ollama-linux-amd64.tar.zst",
+  "archive_sha256": "dc5eabc292f9949546c90a97c820f924b035e05243b0de13c7f366182562169c",
+  "models_directory": "/var/lib/llmreg-ollama/models",
+  "metadata_endpoint": "http://127.0.0.1:11434"
+}

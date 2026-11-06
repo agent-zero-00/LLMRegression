@@ -173,3 +173,7 @@ th{white-space:normal;overflow-wrap:anywhere}.text-link{white-space:normal;overf
 .trend-scroll svg path{pointer-events:none}
 
 @media print{body{background:#fff;color:#18303c}}
+
+/* Let narrow Issues grids shrink below native select intrinsic widths. */
+.outcome-history-grid > article, .error-filters > label{min-width:0}
+.outcome-history-grid select{max-width:100%}

@@ -17,7 +17,7 @@ flowchart LR
   JUDGE --> PG
 ```
 
-Both generator slots submit independently. One process-wide GPU lease serializes native work on the tested single-GPU laptop. An accepted/queued job is not a completed evaluation. Each model answers baseline and candidate versions of the same selected questions; model migration freezes equal instructions while changing approved model identity.
+Both generator slots submit independently. One host-wide native execution lease serializes work on the single-GPU laptop and the CPU-only hosted VM. An accepted/queued job is not a completed evaluation. Each model answers baseline and candidate versions of the same selected questions; model migration freezes equal instructions while changing approved model identity.
 
 ## Boundaries
 
@@ -43,3 +43,14 @@ The runtime database login has restricted privileges. A separate Windows DPAPI-p
 ## Scientific scope
 
 Numeric/final-answer rules remain authoritative. The dedicated Phi judge is advisory and unqualified: observed position sensitivity and contradictory output are retained. Human alignment and semantic qualification require independent evidence before becoming gates. Published screenshots are original observations, not an inference cache or a model ranking.
+
+
+## Public cloud boundary
+
+Anonymous browser → Caddy HTTPS → validated loopback dashboard → durable public admission → existing CLI/native inference → original captures/rule gate → restricted PostgreSQL evidence. One-question public submissions use fixed approved generator identities and two reservations per model. All visitors share the configured UTC-day allowance in `config/public_demo.json`; it survives process/VM restarts through an atomically committed, OS-locked host journal. There is no silent reset/refund/retry. The underlying per-run ledger remains separate from this shared admission journal.
+
+The optional `LLMREGRESSION_PUBLIC_DEMO=1` deployment mode is off by default. Caddy authenticates operator actions and overwrites `X-LLMRegression-Access` in every upstream branch. The application trusts that role only on the private loopback hop; missing/unknown roles receive public restrictions. Keeping that hop private and overwriting incoming headers are mandatory parts of this architecture, not optional proxy conveniences. A client-supplied role header grants no public privilege.
+
+Operator-only actions include software QA launch, judge execution, advanced migrations and runtime/cancel/resume controls. Public visitors retain read-only access to their evidence and separate concern pages. Public quota denial is an admission outcome, not a model quality failure. Existing numeric rules and the advisory-only judge policy are identical across local and hosted inference.
+
+Linux uses separately owned systemd services, a NOLOGIN database owner and a restricted runtime credential file outside source control. Windows retains its separate DPAPI migration workflow. QA runs in a subprocess with explicit test access and database isolation; deployment public-access flags must not change the local test servers' contracts. Dedicated real HTTP tests enable public mode separately to exercise that boundary.

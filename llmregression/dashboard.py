@@ -1,4 +1,4 @@
-"""Loopback-only dashboard for the existing fresh provider comparison workflow."""
+"""Loopback dashboard; optional exact HTTPS origin behind an authenticated proxy."""
 
 from __future__ import annotations
 
@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from .data import ValidationError, strict_json_loads
+from .public_demo import PublicDemo, PublicLimitError, PublicBudgetUnavailable
 from .logging_utils import configure_logging, get_logger, set_log_context, preserve_log_context, worker_environment,worker_log_level
 from .worker_logs import relay_worker_log
 from .run_records import load_run_directory
@@ -45,6 +46,19 @@ MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/:-]{0,99}$")
 SEED = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 
 
+def validate_public_origin(value: str | None) -> str | None:
+    """Accept one canonical HTTPS DNS origin; never infer it from proxy headers."""
+    if value in (None, ''):
+        return None
+    hostname = value[8:] if isinstance(value, str) and value.startswith('https://') else ''
+    labels = hostname.split('.')
+    if (not hostname or len(hostname) > 253 or len(labels) < 2
+            or not all(re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label) for label in labels)
+            or not re.fullmatch(r'[a-z]{2,63}', labels[-1])):
+        raise ValidationError('LLMREGRESSION_PUBLIC_ORIGIN must be one canonical https:// DNS origin with no port, path, credentials, query or fragment')
+    return value
+
+
 def generation_execution_deadline(case_count: int, min_interval_seconds: float = 60, response_timeout_seconds: int | None = None) -> float:
     """Bound declared work, including one native lease wait, without extra calls."""
     from .ollama_local import WORKER_WAIT_SECONDS, NATIVE_METADATA_TIMEOUT_SECONDS
@@ -63,7 +77,7 @@ def generation_execution_deadline(case_count: int, min_interval_seconds: float =
 
 
 # Only one peer generator can occupy the semaphore. It may use any allowed
-# case count/pacing; its child deadline includes a bounded external GPU wait.
+# case count/pacing; its child deadline includes a bounded external inference wait.
 GENERATION_QUEUE_WAIT_SECONDS = generation_execution_deadline(8, 60, 600) + 30
 
 
@@ -82,6 +96,7 @@ def load_run(run_id: str) -> dict[str, Any]:
 
 class DashboardState:
     def __init__(self) -> None:
+        self.public_demo = PublicDemo(ROOT)
         self.lock = threading.Lock()
         self.local_worker=threading.Semaphore(1)
         self.jobs: dict[str, dict[str, Any]] = {}
@@ -241,7 +256,9 @@ class DashboardState:
                                      "available": local["available"], "model_installed":item[1] in local["models"]}
                               for name, item in PROVIDERS.items()}}
 
-    def start(self, request: Any) -> dict[str, Any]:
+    def start(self, request: Any, *, public: bool = False) -> dict[str, Any]:
+        if public:
+            request = self.public_demo.public_request(request, {key: value[1] for key, value in PROVIDERS.items()})
         required={"provider","model","case_count","selection_seed","max_output_tokens"}
         if not isinstance(request,dict) or not required<=set(request) or set(request)-required-{'baseline_model','candidate_model','limits'}:
             raise ValidationError("run request fields are invalid")
@@ -281,9 +298,13 @@ class DashboardState:
         if self.store:
             self.store.health()
         with self.lock:
-            if not self.store and self.jobs.get(provider,{}).get("status") == "running":
+            if self.jobs.get(provider,{}).get("status") == "running":
                 raise RuntimeError(f"{provider} is already running; the other provider can run independently")
             run_id = f"dashboard_{provider}_{datetime.now(timezone.utc):%Y%m%d_%H%M%S}_{uuid.uuid4().hex[:8]}"
+            if public:
+                # Commit the shared admission before SQL claims or worker dispatch.
+                # Failed/ambiguous admissions are conservative reservations, never refunded.
+                self.public_demo.reserve(run_id, provider)
             self.jobs[provider] = {"id": run_id, "provider": provider, "model": model,
                         "case_count": count, "selection_seed": seed,
                         "max_output_tokens": cap,
@@ -378,7 +399,7 @@ class DashboardState:
         return dict(id=run_id,cancel_requested=True,message='Stop after the current request. An in-flight local request may finish and consume compute.')
 
     def _execute(self, job: dict[str, Any], cap: int) -> None:
-        # Both submissions are accepted, while one GPU comparison executes.
+        # Both submissions are accepted, while one comparison executes.
         import time
         set_log_context(run_id=job['id'],provider=job['provider'],model=job['model'])
         logger.info('event=generation.queued run=%s queue_deadline_seconds=%.0f',job['id'],GENERATION_QUEUE_WAIT_SECONDS)
@@ -391,7 +412,7 @@ class DashboardState:
                 if time.monotonic()-started>GENERATION_QUEUE_WAIT_SECONDS:raise ProviderFailure(job['provider'],'execution_timeout')
                 acquired=self.local_worker.acquire(timeout=.25)
             with self.lock:self.jobs[job['provider']]['execution_phase']='inference'
-            logger.info('event=generation.worker_started; native GPU acquisition is separately logged')
+            logger.info('event=generation.worker_started; native inference-slot acquisition is separately logged')
             self._execute_owned(job,cap)
         except ProviderFailure as exc:
             logger.warning('event=generation.queue_stopped category=%s',exc.details['category'])
@@ -654,6 +675,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
         port = self.server.server_address[1]
         return len(self.headers.get_all('Host', [])) == 1 and self.headers.get("Host") in {f"127.0.0.1:{port}", f"localhost:{port}"}
 
+    def _origin_ok(self) -> bool:
+        port = self.server.server_address[1]
+        allowed = {None, f'http://127.0.0.1:{port}', f'http://localhost:{port}'}
+        public_origin = getattr(self.server, 'public_origin', None)
+        if public_origin is not None:
+            allowed.add(public_origin)
+        return self.headers.get('Origin') in allowed
+
     def _framing_ok(self):
         lengths = self.headers.get_all('Content-Length', [])
         if (self.headers.get_all('Transfer-Encoding') or len(lengths) > 1
@@ -665,6 +694,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.BAD_REQUEST, {'error': 'Ambiguous or unsupported HTTP request framing'})
             return False
         return True
+
+    def _is_operator(self):
+        # Public mode requires a private loopback upstream. Caddy overwrites this
+        # header in EVERY route; untrusted forwarded headers never grant access.
+        demo = getattr(self.state, 'public_demo', None) if hasattr(self, 'state') else None
+        if not demo or not demo.enabled:
+            return True
+        return self.client_address[0] == '127.0.0.1' and self.headers.get_all('X-LLMRegression-Access') == ['operator']
 
     def _begin_request(self):
         self.request_id=uuid.uuid4().hex;self.request_started=time.perf_counter()
@@ -681,7 +718,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
         path = self.path.split("?", 1)[0]
         try:
             if path == "/api/state":
-                self._json(HTTPStatus.OK, self.state.snapshot())
+                snapshot = self.state.snapshot()
+                snapshot["access"] = self.state.public_demo.snapshot(operator=self._is_operator())
+                self._json(HTTPStatus.OK, snapshot)
             elif path == '/api/evaluations':
                 from .assurance import evaluation_policy
                 self._json(HTTPStatus.OK, evaluation_policy())
@@ -715,15 +754,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         self._begin_request()
         if not self._framing_ok(): return
-        if not self._host_ok() or self.headers.get("Origin") not in (None,
-                f"http://127.0.0.1:{self.server.server_address[1]}",
-                f"http://localhost:{self.server.server_address[1]}"):
+        if not self._host_ok() or not self._origin_ok():
             self._discard_rejected_body()
-            self._json(HTTPStatus.FORBIDDEN, {"error": "request origin is not local"})
+            self._json(HTTPStatus.FORBIDDEN, {"error": "request origin is not allowed"})
             return
         if self.path not in ("/api/ui-events","/api/runs","/api/resume","/api/cancel","/api/runtime/start","/api/qa","/api/judge","/api/judge/both","/api/judge/cancel") or self.headers.get_content_type() != "application/json":
             self._discard_rejected_body()
             self._json(HTTPStatus.NOT_FOUND, {"error": "unsupported endpoint or content type"})
+            return
+        if not self._is_operator() and self.path not in ('/api/runs', '/api/ui-events'):
+            self._discard_rejected_body()
+            self._json(HTTPStatus.FORBIDDEN, {"error": "Operator sign-in is required for this action", "category": "access_denied"})
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -751,9 +792,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     raise ValidationError('Runtime start accepts an empty object only; no command, path, model or generation settings are accepted')
                 self._json(HTTPStatus.ACCEPTED, self.state.runtime.start())
                 return
-            self._json(HTTPStatus.ACCEPTED, self.state.resume(request) if self.path=='/api/resume' else self.state.cancel(request) if self.path=='/api/cancel' else self.state.start(request))
+            self._json(HTTPStatus.ACCEPTED, self.state.resume(request) if self.path=='/api/resume' else self.state.cancel(request) if self.path=='/api/cancel' else self.state.start(request, public=not self._is_operator()))
         except DatabaseError as exc:
             self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(exc),"outcome":classify_outcome('error',{'category':'storage_error'})})
+        except PublicLimitError as exc:
+            self._json(HTTPStatus.TOO_MANY_REQUESTS, {"error": str(exc), "category": "public_allowance_exhausted", "action_started": False})
+        except PublicBudgetUnavailable as exc:
+            self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(exc), "category": "public_admission_unavailable", "action_started": False})
         except RuntimeError as exc:
             self._json(HTTPStatus.CONFLICT, {"error": str(exc)})
         except TimeoutError:
@@ -796,10 +841,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
 
 class LocalDashboardServer(ThreadingHTTPServer):
-    # HTTPServer's SO_REUSEADDR can admit competing listeners on Windows.
-    allow_reuse_address=False
+    # Windows requires exclusive ownership. POSIX SO_REUSEADDR permits a
+    # quick restart after closed HTTP connections; SO_REUSEPORT stays disabled.
+    allow_reuse_address=os.name != 'nt'
 
     def __init__(self, *args, limits=None, **kwargs):
+        self.public_origin = validate_public_origin(os.getenv('LLMREGRESSION_PUBLIC_ORIGIN'))
         self.limits = limits or operations()
         self._connections = threading.BoundedSemaphore(self.limits.http_max_connections)
         super().__init__(*args, **kwargs)
@@ -838,12 +885,14 @@ def serve(port: int | None = None, *, auto_start_runtime: bool = True) -> None:
     if port is None: port = operations().dashboard_port
     if not 0 <= port <= 65535:
         raise ValueError("port must be between 0 and 65535")
+    # Reject a bad hosting boundary before creating runtime/database state.
+    validate_public_origin(os.getenv('LLMREGRESSION_PUBLIC_ORIGIN'))
     state = DashboardState()
     handler = type("LocalDashboardHandler", (DashboardHandler,), {"state": state})
     with LocalDashboardServer(("127.0.0.1", port), handler) as server:
         logger.info("Dashboard listening at http://127.0.0.1:%d", server.server_address[1])
         print(f"LLMRegression dashboard: http://127.0.0.1:{server.server_address[1]}", flush=True)
-        if auto_start_runtime:
+        if auto_start_runtime and not state.runtime.externally_managed:
             state.runtime.start()
         try:
             server.serve_forever(poll_interval=0.25)
@@ -856,7 +905,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Run the local two-model Ollama regression dashboard")
     parser.add_argument("--port", type=int, help='Override validated dashboard_port deployment setting')
     parser.add_argument("--log-level", choices=("DEBUG", "INFO", "WARNING", "ERROR"), default="INFO")
-    parser.add_argument('--no-auto-start-runtime', action='store_true', help='Leave Ollama stopped until Start Ollama is clicked')
+    parser.add_argument('--no-auto-start-runtime', action='store_true', help='Do not start a dashboard-owned Ollama child on startup')
     parser.add_argument('--log-file',type=Path,help='Optional UTF-8 session log; rotates at10MiB with3backups')
     parser.add_argument('--json-logs',action='store_true',help='Use structured JSON console/session records')
     args = parser.parse_args()

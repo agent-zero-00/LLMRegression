@@ -32,7 +32,7 @@
         <div class="runtime-recovery"><p id="runtime-status" role="status">Checking the local runtime…</p><button id="runtime-start" type="button" disabled>Start Ollama</button></div>
       <section class="control-strip" aria-label="Shared run settings">
         <div class="strip-heading"><strong>New run</strong><span id="run-profile">Same questions for both models.</span></div>          <label>Questions per model<select id="case-count" aria-describedby="new-case-help"><option value="1">1 · quick check</option><option value="4" selected>4 · small sample</option><option value="5">5 · five-question sample</option><option value="8">8 · larger smoke sample</option></select></label><p id="new-case-help" class="data-caption">Creates new results; does not change saved testcases above.</p>
-        <div class="cost-note"><strong id="call-count">8 requests per model · 16 for both</strong><span>Each question needs two model calls: one with the original prompt and one with the changed prompt. Runs use your local CPU/GPU.</span></div>
+        <div class="cost-note"><strong id="call-count">8 requests per model · 16 for both</strong><span>Each question needs two model calls: one with the original prompt and one with the changed prompt. Runs use the inference host’s CPU/GPU.</span></div>
       </section>
 
 <div class="provider-config-grid"><article class="provider-config ollama_a">
@@ -52,7 +52,7 @@
           <label>Max requests per model<input id="request-allowance" type="number" min="2" max="64" step="1" value="8" required></label>
           <label>Max prompt UTF-8 bytes per model<input id="prompt-byte-allowance" type="number" min="1" max="1048576" value="65536" required></label>
           <label>Minimum seconds between requests<input id="request-interval" type="number" min="0" max="60" step="1" value="6" required></label>
-        </div><p>Requests are reserved before sending, including failures and ambiguous timeouts. Resume keeps the same allowance. Output reservations equal requests × token cap. Prompt bytes bound local input size; these runs use your CPU/GPU and make no cloud generation calls.</p></details>
+        </div><p>Requests are reserved before sending, including failures and ambiguous timeouts. Resume keeps the same allowance. Output reservations equal requests × token cap. Prompt bytes bound local input size; these runs use the inference host’s CPU/GPU and make no third-party model API calls.</p></details>
         <div class="field-guidance"><span id="seed-help">Seed: letters, digits, dot, underscore or hyphen; start with a letter or digit.</span><span id="model-help">Generator IDs must match their approved digest pins in model_roles.json. Llama and Qwen generate; the dedicated Phi judge cannot be selected here. Both generators must be cached in Ollama. No cloud API key is needed.</span></div>
 </details>
         <p id="completion-profile" class="field-guidance" role="status">Loading matched completion settings…</p><div class="run-workspace-footer"><div><strong>Ready to run?</strong><p id="run-availability" role="status">Checking local runtime availability…</p></div><button id="run-both" disabled class="primary-action" type="button" aria-describedby="call-count run-availability">Run both models</button></div>

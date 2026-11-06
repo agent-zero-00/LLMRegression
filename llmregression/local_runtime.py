@@ -11,6 +11,7 @@ import time
 import uuid
 
 from .data import ValidationError
+from .environment import setting
 from .logging_utils import get_logger
 from .ollama_local import endpoint, native
 
@@ -20,6 +21,10 @@ logger = get_logger(__name__)
 class LocalRuntime:
     def __init__(self, root: Path, *, startup_timeout: float = 12):
         self.root = root.resolve()
+        self.manager = setting('LLMREGRESSION_RUNTIME_MANAGER', self.root) or 'dashboard'
+        if self.manager not in ('dashboard', 'external'):
+            raise ValidationError('Runtime manager must be dashboard or external; value omitted')
+        self.externally_managed = self.manager == 'external'
         self.startup_timeout = startup_timeout
         self.lock = threading.Lock()
         self.stopping = threading.Event()
@@ -46,6 +51,8 @@ class LocalRuntime:
             raise ValidationError('Local runtime configuration is missing or invalid. Review .ollama-runtime.json and the pinned executable/cache; no download was attempted.') from exc
 
     def start(self):
+        if self.externally_managed:
+            raise ValidationError('Ollama is managed by the host service. Ask the operator to inspect that service; saved responses are retained.')
         with self.lock:
             if self.stopping.is_set():
                 raise ValidationError('Dashboard is shutting down')
@@ -118,13 +125,17 @@ class LocalRuntime:
                 self.starting = False
 
     def status(self, available: bool):
+        if self.externally_managed:
+            return dict(supported=False, manager='external', starting=False, managed=False,
+                        process_id=None, can_start=False, error=None,
+                        message='Ollama is managed by the host service. Ask the operator to inspect that service; saved responses are retained.')
         with self.lock:
             child = self.process
             exited = child is not None and child.poll() is not None
             error = self.error
             if exited and not available and not error:
                 error = 'The managed Ollama process stopped. Use Start Ollama to recover; saved responses are retained.'
-            return dict(supported=True, starting=self.starting,
+            return dict(supported=True, manager='dashboard', starting=self.starting,
                         managed=child is not None and not exited,
                         process_id=child.pid if child is not None and not exited else None,
                         can_start=not available and not self.starting and not self.stopping.is_set(),

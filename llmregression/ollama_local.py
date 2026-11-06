@@ -46,7 +46,7 @@ def acquire_worker(root,cancel_path,*,timeout_seconds=WORKER_WAIT_SECONDS):
                 import fcntl
                 fcntl.flock(handle.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
             _WORKER.set(handle)
-            logger.info('Acquired local GPU execution slot')
+            logger.info('Acquired local inference execution slot')
             return
         except OSError:time.sleep(.25)
 
